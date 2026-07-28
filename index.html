@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhimChill - App Xem Phim</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #141414;
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* Header & Navigation Bar */
+        header {
+            background-color: #000000;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #e50914;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+            color: #e50914;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 10px;
+            list-style: none;
+            overflow-x: auto;
+        }
+
+        .nav-tab {
+            padding: 8px 16px;
+            background-color: #222;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: 0.2s;
+            white-space: nowrap;
+        }
+
+        .nav-tab:hover, .nav-tab.active {
+            background-color: #e50914;
+            color: #fff;
+        }
+
+        /* Layout */
+        .container {
+            display: flex;
+            flex: 1;
+            padding: 20px;
+            gap: 20px;
+        }
+
+        .main-player {
+            flex: 3;
+            background-color: #1f1f1f;
+            border-radius: 8px;
+            padding: 15px;
+        }
+
+        .video-wrapper {
+            position: relative;
+            padding-bottom: 56.25%; /* 16:9 */
+            height: 0;
+            overflow: hidden;
+            border-radius: 8px;
+            background: #000;
+        }
+
+        .video-wrapper iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: 0;
+        }
+
+        .movie-title {
+            margin-top: 15px;
+            font-size: 22px;
+            font-weight: 600;
+        }
+
+        /* Sidebar Danh sách phim */
+        .sidebar {
+            flex: 1;
+            background-color: #1f1f1f;
+            border-radius: 8px;
+            padding: 15px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .sidebar h2 {
+            font-size: 18px;
+            margin-bottom: 15px;
+            color: #ccc;
+        }
+
+        .movie-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background-color: #2b2b2b;
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .movie-item:hover, .movie-item.active {
+            background-color: #e50914;
+        }
+
+        .movie-item img {
+            width: 80px;
+            height: 50px;
+            object-fit: cover;
+            border-radius: 4px;
+        }
+
+        .movie-item span {
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">PhimChill</div>
+        <!-- Navigation Bar các Tab -->
+        <ul class="nav-tabs" id="nav-tabs"></ul>
+    </header>
+
+    <div class="container">
+        <!-- Khung chiếu phim chính -->
+        <div class="main-player">
+            <div class="video-wrapper">
+                <iframe id="player" src="" allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe>
+            </div>
+            <h1 class="movie-title" id="current-title">Đang tải dữ liệu...</h1>
+        </div>
+
+        <!-- Sidebar Danh sách phim -->
+        <div class="sidebar">
+            <h2>Danh Sách Phim</h2>
+            <div id="movie-list"></div>
+        </div>
+    </div>
+
+    <script>
+        let allMovies = [];
+        let currentCategory = 'all';
+
+        const player = document.getElementById('player');
+        const currentTitle = document.getElementById('current-title');
+        const movieList = document.getElementById('movie-list');
+        const navTabs = document.getElementById('nav-tabs');
+
+        // Hàm lấy ID video YouTube từ Link bất kỳ
+        function getYoutubeId(url) {
+            const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+            const match = url.match(regExp);
+            return (match && match[2].length === 11) ? match[2] : null;
+        }
+
+        // Tải dữ liệu từ file data.json
+        async function loadData() {
+            try {
+                const response = await fetch('./data.json');
+                const data = await response.json();
+
+                // Chuẩn hóa danh sách phim
+                allMovies = data.movies.map(movie => {
+                    if (movie.type === "youtube") {
+                        const videoId = getYoutubeId(movie.url);
+                        return {
+                            ...movie,
+                            embedUrl: `https://www.youtube.com/embed/${videoId}`,
+                            thumb: movie.thumb || `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`
+                        };
+                    }
+                    return {
+                        ...movie,
+                        embedUrl: movie.url,
+                        thumb: movie.thumb
+                    };
+                });
+
+                renderTabs(data.categories);
+                renderMovies('all');
+            } catch (error) {
+                console.error("Lỗi khi tải file data.json:", error);
+                currentTitle.textContent = "Không thể tải danh sách phim!";
+            }
+        }
+
+        // Tạo các Tab Danh mục trên Header
+        function renderTabs(categories) {
+            navTabs.innerHTML = '';
+            categories.forEach(cat => {
+                const li = document.createElement('li');
+                li.className = `nav-tab ${cat.id === 'all' ? 'active' : ''}`;
+                li.textContent = cat.name;
+                li.onclick = () => {
+                    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+                    li.classList.add('active');
+                    renderMovies(cat.id);
+                };
+                navTabs.appendChild(li);
+            });
+        }
+
+        // Hiển thị danh sách phim theo Tab đã chọn
+        function renderMovies(categoryId) {
+            movieList.innerHTML = '';
+            
+            const filteredMovies = categoryId === 'all' 
+                ? allMovies 
+                : allMovies.filter(m => m.category === categoryId);
+
+            if (filteredMovies.length === 0) {
+                movieList.innerHTML = '<p style="color: #888;">Chưa có phim trong mục này.</p>';
+                return;
+            }
+
+            filteredMovies.forEach((movie, index) => {
+                const item = document.createElement('div');
+                item.className = 'movie-item';
+                item.innerHTML = `
+                    <img src="${movie.thumb}" alt="thumb">
+                    <span>${movie.title}</span>
+                `;
+                item.onclick = () => playMovie(movie, item);
+                movieList.appendChild(item);
+
+                // Tự động phát phim đầu tiên trong tab khi chuyển mục
+                if (index === 0) {
+                    playMovie(movie, item);
+                }
+            });
+        }
+
+        // Phát video
+        function playMovie(movie, element) {
+            player.src = movie.embedUrl;
+            currentTitle.textContent = movie.title;
+
+            document.querySelectorAll('.movie-item').forEach(el => el.classList.remove('active'));
+            if (element) element.classList.add('active');
+        }
+
+        // Khởi chạy khi load trang
+        loadData();
+    </script>
+</body>
+              </html>
