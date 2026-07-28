@@ -1,0 +1,24 @@
+{
+    "categories": [
+        { "id": "all", "name": "Tất Cả" },
+        { "id": "game", "name": "Game & Animation" },
+        { "id": "music", "name": "Âm Nhạc" },
+        { "id": "bilibili", "name": "Bilibili" }
+    ],
+    "movies": [
+        {
+            "title": "This Video is a Geometry Dash Level",
+            "category": "game",
+            "type": "youtube",
+            "url": "https://youtu.be/deGfX8FuifI?si=r7hb377T3XA8FkCh",
+            "thumb": ""
+        },
+        {
+            "title": "Video Bilibili Mẫu",
+            "category": "bilibili",
+            "type": "bilibili",
+            "url": "https://player.bilibili.com/player.html?bvid=BV1GJ411x727&page=1&high_quality=1&danmaku=0",
+            "thumb": "https://via.placeholder.com/150/141414/FFFFFF?text=Bilibili"
+        }
+    ]
+}
